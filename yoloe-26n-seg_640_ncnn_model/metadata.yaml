@@ -14,8 +14,8 @@ imgsz:
 names:
   0: traffic light
   1: LED traffic light
-  2: stop sign
-  3: yellow diamond warning sign
+  2: pare
+  3: curva
 args:
   quantize: null
 channels: 3

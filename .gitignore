@@ -1,0 +1,6 @@
+__pycache__/
+*.cache
+mobileclip2_b.ts
+train_log.txt
+runs/detect/
+runs/*/weights/last.pt

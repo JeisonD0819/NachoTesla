@@ -1,0 +1,23 @@
+description: Ultralytics YOLOe-26n model trained on C:\Users\Camilo\Desktop\Universidad\Duodecimo\Vision de Maquina\Proyecto\NachoTesla\custom_object_detector_vehicle_y-1\data_train.yaml
+author: Ultralytics
+date: "2026-12-02T16:48:44.117774-05:00"
+version: "8.4.225"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: detect
+head: YOLOEDetect
+batch: 1
+imgsz:
+- 640
+- 640
+names:
+  0: stop_sign
+  1: traffic_light_green
+  2: traffic_light_red
+  3: traffic_light_yellow
+  4: turn_left
+args:
+  quantize: null
+channels: 3
+end2end: false

@@ -1,0 +1,11 @@
+path: C:\Users\Camilo\Desktop\Universidad\Duodecimo\Vision de Maquina\Proyecto\NachoTesla\custom_object_detector_vehicle_y-1
+train: train/images
+val: valid/images
+test: test/images
+nc: 5
+names:
+- stop_sign
+- traffic_light_green
+- traffic_light_red
+- traffic_light_yellow
+- turn_left
