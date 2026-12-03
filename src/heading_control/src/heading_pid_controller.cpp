@@ -1,4 +1,3 @@
-
 #include "heading_control/heading_pid_controller.hpp"
 
 #include <algorithm>
@@ -44,6 +43,7 @@ HeadingPidController::HeadingPidController(const rclcpp::NodeOptions & options)
     10,
     [this](const std_msgs::msg::Float64::SharedPtr msg) {
       setTarget(msg->data);
+      set_parameter(rclcpp::Parameter("target_yaw", target_yaw_));
     });
 
   cmd_pub_ = create_publisher<geometry_msgs::msg::TwistStamped>(
@@ -238,6 +238,7 @@ void HeadingPidController::controlLoop()
 
     target_yaw_ = yaw_;
     has_target_ = true;
+    set_parameter(rclcpp::Parameter("target_yaw", target_yaw_));
 
     RCLCPP_INFO(
       get_logger(),

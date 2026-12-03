@@ -45,8 +45,8 @@ private:
   rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr param_cb_;
 
   // Parámetros
-  double kp_{1.5}, ki_{0.0}, kd_{0.1};
-  double linear_speed_{0.3};
+  double kp_{1.0}, ki_{0.0}, kd_{0.1};
+  double linear_speed_{0.1};
   double max_angular_{1.0};
   double integral_limit_{0.5};
   double imu_timeout_{0.5};
