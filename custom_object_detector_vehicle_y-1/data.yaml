@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 5
+names: ['stop_sign', 'traffic_light_green', 'traffic_light_red', 'traffic_light_yellow', 'turn_left']
+
+roboflow:
+  workspace: jeisons-workspace-twiss
+  project: custom_object_detector_vehicle_y
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/jeisons-workspace-twiss/custom_object_detector_vehicle_y/dataset/1
