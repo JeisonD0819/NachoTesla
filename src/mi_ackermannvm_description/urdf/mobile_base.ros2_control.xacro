@@ -21,7 +21,7 @@
         <!-- =================== ROBOT REAL =================== -->
         <xacro:if value="${hardware_type == 'real'}">
           <plugin>mi_ackermann_hardware/AckermannHardware</plugin>
-          <param name="ip">192.168.0.102</param>
+          <param name="ip">192.168.0.138</param>
           <param name="port">1301</param>
           <param name="traction_type">large</param>
         </xacro:if>
