@@ -303,11 +303,16 @@ ros2 run yolo_camara detectar
 ## 🎥 Video de la implementación
 
 <div align="center">
-
-
-[![Ver vídeo en YouTube](https://img.youtube.com/vi/VIDEO_ID/hqdefault.jpg)](https://youtu.be/VIDEO_ID "NachoTesla - Recorrido autónomo en el circuito")
-
+  <a href="https://youtu.be/-FyhX-X3u0w" target="_blank">
+    <img src="https://img.youtube.com/vi/-FyhX-X3u0w/maxresdefault.jpg" alt="NachoTesla - Recorrido autónomo en el circuito" width="75%" />
+  </a>
+  <br>
+  <sub><b>▶️ Haz clic en la imagen para ver la demostración en YouTube</b></sub>
 </div>
+
+
+
+
 
 
 
