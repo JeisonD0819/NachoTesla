@@ -19,8 +19,9 @@
   - `heading_control/` — Nodo PID de rumbo basado en la IMU.
   - `bno08x_ros2_driver/` — Driver ROS 2 de la IMU BNO085 por I2C.
   - `control_car/` — Paquete de control del vehículo.
-  - `vision_node/` 
+  - `yolo_camara/` — Nodo de visión: captura de la cámara, inferencia YOLO (NCNN) y envío de órdenes al controlador de rumbo.
 - `custom_object_detector_vehicle_y-1/` — Dataset propio en formato YOLO, exportado desde Roboflow.
+- `runs/` — Resultados del entrenamiento de YOLO (métricas, curvas, matriz de confusión y pesos `best.pt`).
 - `README.md`, `LICENSE`.
 
 ---
@@ -45,10 +46,14 @@ NachoTesla/
 │  ├─ heading_control/
 │  │  └─ src/heading_pid_controller.cpp
 │  ├─ bno08x_ros2_driver/
-│  └─ control_car/
+│  ├─ control_car/
+│  └─ yolo_camara/
+│     ├─ yolo_camara/nodo_yolo.py     ← nodo de visión
+│     └─ models/best_ncnn_model/      ← modelo entrenado exportado a NCNN
 ├─ custom_object_detector_vehicle_y-1/
 │  ├─ train/  valid/  test/           ← images/ + labels/
 │  └─ data.yaml
+├─ runs/yoloe26n_vehicle/             ← resultados del entrenamiento
 ├─ LICENSE
 └─ README.md
 ```
@@ -113,7 +118,7 @@ El proyecto se desarrolló en las tres etapas de la metodología propuesta:
 | Motor **Large** EV3 | Tracción trasera. |
 | Motor **Medium** EV3 | Dirección delantera. |
 | **IMU BNO085** (I2C, `0x4B`) | Orientación (yaw) y velocidad angular a 100 Hz. |
-| **Cámara** <!-- TODO: modelo y resolución --> | Captura de la vía para la detección de señales. |
+| **Cámara web Logitech CH270** (HD 720p, campo visual 55°, USB-A) | Cámara monocular RGB (3 canales) que captura la vía para la detección de señales. En el nodo se usa a 320×240 px en MJPG a 30 FPS. |
 
 ### 2. Cinemática del vehículo (modelo bicicleta)
 
@@ -161,8 +166,8 @@ Nodo `heading_pid_node` que mantiene el vehículo **completamente derecho**:
 
 | Parámetro | Valor por defecto |
 |---|---|
-| `kp`, `ki`, `kd` | 1.5, 0.0, 0.1 <!-- TODO: valores finales sintonizados --> |
-| `linear_speed` | 0.3 m/s |
+| `kp`, `ki`, `kd` | 1.0, 0.0, 0.1 |
+| `linear_speed` | 0.1 m/s |
 | `max_angular` | 1.0 rad/s |
 | `control_rate` | 50 Hz |
 
@@ -205,7 +210,7 @@ Construido y etiquetado en **Roboflow** ([custom_object_detector_vehicle_y](http
 
 | ID | Clase | Etiquetas | Acción del vehículo |
 |---|---|---|---|
-| 0 | `stop_sign` | 86 | Detenerse <!-- TODO: ¿cuánto tiempo antes de continuar? --> |
+| 0 | `stop_sign` | 86 | Detenerse (permanece detenido hasta detectar el semáforo en verde) |
 | 1 | `traffic_light_green` | 26 | Avanzar nuevamente (recuperar velocidad nominal) |
 | 2 | `traffic_light_red` | 36 | Detenerse |
 | 3 | `traffic_light_yellow` | 28 | Reducir velocidad |
@@ -213,18 +218,29 @@ Construido y etiquetado en **Roboflow** ([custom_object_detector_vehicle_y](http
 
 #### Entrenamiento y resultados del modelo
 
-<!-- TODO: completar con los datos reales del entrenamiento -->
-
 | Parámetro / Métrica | Valor |
 |---|---|
-| Modelo base | `yolo26n.pt` |
-| Épocas | — |
+| Modelo base | `yoloe-26n` (YOLO26n, variante YOLOE de Ultralytics) |
+| Épocas | 100 programadas; *early stopping* (paciencia 30) detuvo el entrenamiento en la época 53. Mejor época: 23 |
 | Tamaño de imagen | 640 |
-| Formato de despliegue | — <!-- p. ej. NCNN --> |
-| mAP@50 | — |
-| mAP@50-95 | — |
-| FPS en Raspberry Pi 5 | — |
-| Umbral de confianza usado | — |
+| Batch / optimizador | 16 / AdamW (`lr0` = 0.001) |
+| Formato de despliegue | NCNN (`best_ncnn_model`) |
+| Precisión | 0.982 |
+| Recall | 1.000 |
+| mAP@50 | 1.000 |
+| mAP@50-95 | 0.881 |
+| FPS en Raspberry Pi 5 | — <!-- TODO: FPS medidos (el nodo procesa como máximo 20 Hz) --> |
+| Umbral de confianza usado | 0.3 en la inferencia; para disparar una acción se exige un umbral por clase entre 0.70 y 0.91 (ver sección 6) |
+
+Las métricas corresponden a la mejor época (`best.pt`) sobre el conjunto de validación. Los archivos completos están en [`runs/yoloe26n_vehicle/`](runs/yoloe26n_vehicle/).
+
+<div align="center">
+  <img src="runs/yoloe26n_vehicle/results.png" width="90%" alt="Curvas de entrenamiento" />
+  <br/>
+  <img src="runs/yoloe26n_vehicle/confusion_matrix.png" width="60%" alt="Matriz de confusión" />
+</div>
+
+**Análisis.** Las pérdidas de entrenamiento y validación bajan juntas y no hay señales claras de sobreajuste. El mAP@50 llega a 1.0 desde la época ~7, es decir, el modelo localiza y clasifica bien todas las señales de validación. En la matriz de confusión no hay confusiones entre clases. Los errores son **falsos positivos contra el fondo** cuando el umbral es bajo, sobre todo en `turn_left` y en los semáforos. Por eso el nodo de visión exige confianzas altas (0.70–0.91) antes de actuar. Como el conjunto de validación es pequeño, estas métricas pueden ser optimistas frente al desempeño en la pista.
 
 ### 6. Integración visión–control: lógica de decisión
 
@@ -237,7 +253,15 @@ Cada detección con confianza mayor al umbral dispara una acción sobre el contr
 
 En todos los casos el PID sigue activo. El vehículo **mantiene el rumbo mientras cambia de velocidad**, y la visión solo modifica *a dónde* y *qué tan rápido* va.
 
-<!-- CONFIRMAR: mecanismo exacto (¿publica en /target_yaw y cambia el parámetro linear_speed, o usa otro topic?) -->
+**Mecanismo:** el nodo `yolo_camara_node` modifica en caliente los parámetros `target_yaw` y `linear_speed` del nodo `heading_pid_controller` mediante un cliente de parámetros de ROS 2 (`AsyncParameterClient`). Solo actúa cuando cambia la clase detectada y la confianza supera el umbral de esa clase:
+
+| Clase | Confianza mínima | Parámetro modificado |
+|---|---|---|
+| `turn_left` | 0.88 | `target_yaw += π/2`; luego ignora detecciones durante 8 s mientras gira |
+| `traffic_light_green` | 0.70 | `linear_speed = 0.1` |
+| `traffic_light_red` | 0.70 | `linear_speed = 0.0` |
+| `traffic_light_yellow` | 0.80 | `linear_speed = 0.01` |
+| `stop_sign` | 0.91 | `linear_speed = 0.0` |
 
 ### 7. Comunicación entre nodos en ROS 2
 
@@ -245,7 +269,7 @@ En todos los casos el PID sigue activo. El vehículo **mantiene el rumbo mientra
 | Nodo | Suscribe | Publica |
 |---|---|---|
 | `bno08x_driver` | — | `/imu`, `/magnetic_field` |
-| `vision_node` ⏳ | imagen de la cámara | `/target_yaw`, cambio de velocidad <!-- CONFIRMAR --> |
+| `yolo_camara_node` | cámara USB (`/dev/video0`) | `/yolo/imagen_detecciones`; parámetros `target_yaw` y `linear_speed` de `heading_pid_controller` |
 | `heading_pid_node` | `/imu`, `/target_yaw` | `/bicycle_steering_controller/reference` |
 | `bicycle_steering_controller` | `reference` | odometría, `/tf` |
 | `joint_state_broadcaster` | — | `/joint_states` |
@@ -271,6 +295,7 @@ ros2 launch bno08x_driver bno085_i2c.launch.py
 ros2 run heading_control heading_pid_node
 
 # 4. Visión
+ros2 run yolo_camara detectar
 ```
 
 
@@ -316,4 +341,4 @@ Este proyecto está bajo la licencia Apache 2.0 indicada en `LICENSE`. Los model
 
 ---
 
-_Last updated: 2026-12-08_
+_Last updated: 2026-12-09_
